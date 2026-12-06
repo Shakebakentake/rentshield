@@ -1,0 +1,264 @@
+{
+  "version": "2026.11",
+  "disclaimer": "Informational tool, not legal/tax advice. Rules below are simplified summaries; verify the current Act, rules and notifications for your state.",
+  "states": [
+    {
+      "code": "MH",
+      "name": "Maharashtra",
+      "country": "IN",
+      "framework": "Maharashtra Rent Control Act, 1999",
+      "frameworkShort": "MRCA 1999",
+      "mtaAdopted": false,
+      "depositCapMonths": null,
+      "registration": {
+        "mandatory": true,
+        "rule": "always",
+        "deadlineDays": 0,
+        "section": "Section 55, MRCA 1999",
+        "authority": "Sub-Registrar / IGR Maharashtra e-Registration (online leave & licence)",
+        "consequence": "Every leave & licence agreement must be in writing and registered. If unregistered, the tenant's version of the terms prevails in a dispute (Sec 55(2)) and the landlord is liable to penalty."
+      },
+      "rentRevisionNoticeDays": null,
+      "depositRefund": {
+        "days": null,
+        "text": "No statutory refund timeline; refund is governed by the registered agreement - insist on a written timeline (e.g. on handover of keys)."
+      },
+      "entryNoticeHours": null,
+      "essentialServicesProtected": true,
+      "essentialServicesText": "Sec 29, MRCA 1999: a landlord shall not cut off or withhold any essential supply or service (water, electricity, lift, sanitation).",
+      "disputeForum": "Competent Authority (Sec 24 licensee eviction) / Court of Small Causes",
+      "demandCitation": "the registered Leave and Licence Agreement executed under Section 55 of the Maharashtra Rent Control Act, 1999",
+      "notes": [
+        "No statutory cap on security deposit; 3-6 months is customary in Mumbai/Pune.",
+        "Stamp duty and registration fee are payable at the time of e-registration."
+      ]
+    },
+    {
+      "code": "TN",
+      "name": "Tamil Nadu",
+      "country": "IN",
+      "framework": "Tamil Nadu Regulation of Rights and Responsibilities of Landlords and Tenants Act, 2017 (MTA-aligned)",
+      "frameworkShort": "TN Tenancy Act (MTA-aligned)",
+      "mtaAdopted": true,
+      "depositCapMonths": 2,
+      "registration": {
+        "mandatory": true,
+        "rule": "withinDays",
+        "deadlineDays": 60,
+        "section": "Tenancy agreement intimation to Rent Authority",
+        "authority": "Rent Authority (online tenancy registration portal)",
+        "consequence": "The tenancy agreement must be intimated/registered with the Rent Authority within the deadline; unregistered agreements may not be admissible before the Rent Authority/Court."
+      },
+      "rentRevisionNoticeDays": 90,
+      "depositRefund": {
+        "days": 0,
+        "text": "Security deposit is refundable on the date the landlord takes over vacant possession, after lawful deductions."
+      },
+      "entryNoticeHours": 24,
+      "essentialServicesProtected": true,
+      "essentialServicesText": "Landlord shall not withhold essential supplies or services; the Rent Authority can order restoration.",
+      "disputeForum": "Rent Authority / Rent Court / Rent Tribunal",
+      "demandCitation": "the Tamil Nadu Regulation of Rights and Responsibilities of Landlords and Tenants Act, 2017",
+      "notes": [
+        "Preset deliberately uses the 2-month MTA residential cap. (The TN 2017 Act as originally notified allowed up to 3 months; edit depositCapMonths only if your case needs it.)",
+        "Model Tenancy Act style: rent revision only as per agreement with 3 months' written notice."
+      ]
+    },
+    {
+      "code": "UP",
+      "name": "Uttar Pradesh",
+      "country": "IN",
+      "framework": "Uttar Pradesh Regulation of Urban Premises Tenancy Act, 2021 (MTA-aligned)",
+      "frameworkShort": "UP Tenancy Act 2021 (MTA)",
+      "mtaAdopted": true,
+      "depositCapMonths": 2,
+      "registration": {
+        "mandatory": true,
+        "rule": "withinDays",
+        "deadlineDays": 60,
+        "section": "Intimation of tenancy agreement to Rent Authority",
+        "authority": "Rent Authority",
+        "consequence": "Landlord and tenant must jointly intimate the agreement to the Rent Authority within 2 months of execution."
+      },
+      "rentRevisionNoticeDays": 90,
+      "depositRefund": {
+        "days": 0,
+        "text": "Security deposit to be refunded at the time of taking over vacant possession, after lawful deductions."
+      },
+      "entryNoticeHours": 24,
+      "essentialServicesProtected": true,
+      "essentialServicesText": "Landlord shall not withhold supply or availability of essential services; Rent Authority may order restoration and compensation.",
+      "disputeForum": "Rent Authority / Rent Court / Rent Tribunal",
+      "demandCitation": "the Uttar Pradesh Regulation of Urban Premises Tenancy Act, 2021",
+      "notes": ["Residential deposit capped at 2 months' rent; non-residential at 6 months."]
+    },
+    {
+      "code": "AP",
+      "name": "Andhra Pradesh",
+      "country": "IN",
+      "framework": "Model Tenancy Act, 2021 framework (as adopted in Andhra Pradesh)",
+      "frameworkShort": "MTA 2021 (AP)",
+      "mtaAdopted": true,
+      "depositCapMonths": 2,
+      "registration": {
+        "mandatory": true,
+        "rule": "withinDays",
+        "deadlineDays": 60,
+        "section": "Intimation of tenancy agreement to Rent Authority",
+        "authority": "Rent Authority",
+        "consequence": "Agreement must be intimated to the Rent Authority within 2 months of execution."
+      },
+      "rentRevisionNoticeDays": 90,
+      "depositRefund": {
+        "days": 0,
+        "text": "Security deposit to be refunded at the time of taking over vacant possession, after lawful deductions."
+      },
+      "entryNoticeHours": 24,
+      "essentialServicesProtected": true,
+      "essentialServicesText": "Landlord shall not withhold essential supplies or services.",
+      "disputeForum": "Rent Authority / Rent Court / Rent Tribunal",
+      "demandCitation": "the Model Tenancy Act, 2021 framework as applicable in Andhra Pradesh",
+      "notes": ["Verify the local notification status of MTA adoption for your district."]
+    },
+    {
+      "code": "AS",
+      "name": "Assam",
+      "country": "IN",
+      "framework": "Assam Tenancy Act, 2021 (MTA-aligned)",
+      "frameworkShort": "Assam Tenancy Act 2021 (MTA)",
+      "mtaAdopted": true,
+      "depositCapMonths": 2,
+      "registration": {
+        "mandatory": true,
+        "rule": "withinDays",
+        "deadlineDays": 60,
+        "section": "Intimation of tenancy agreement to Rent Authority",
+        "authority": "Rent Authority",
+        "consequence": "Agreement must be intimated to the Rent Authority within 2 months of execution."
+      },
+      "rentRevisionNoticeDays": 90,
+      "depositRefund": {
+        "days": 0,
+        "text": "Security deposit to be refunded at the time of taking over vacant possession, after lawful deductions."
+      },
+      "entryNoticeHours": 24,
+      "essentialServicesProtected": true,
+      "essentialServicesText": "Landlord shall not withhold essential supplies or services.",
+      "disputeForum": "Rent Authority / Rent Court / Rent Tribunal",
+      "demandCitation": "the Assam Tenancy Act, 2021",
+      "notes": []
+    },
+    {
+      "code": "KA",
+      "name": "Karnataka",
+      "country": "IN",
+      "framework": "Karnataka Rent Act, 1999",
+      "frameworkShort": "Karnataka Rent Act 1999",
+      "mtaAdopted": false,
+      "depositCapMonths": 10,
+      "registration": {
+        "mandatory": false,
+        "rule": "above11Months",
+        "deadlineDays": 120,
+        "section": "Section 17, Registration Act 1908 (leases above 11 months)",
+        "authority": "Sub-Registrar (Kaveri portal)",
+        "consequence": "Leases above 11 months must be registered within 4 months of execution or they are inadmissible as evidence of the lease terms."
+      },
+      "rentRevisionNoticeDays": null,
+      "depositRefund": {
+        "days": null,
+        "text": "No statutory refund timeline; Sec 30 limits the advance to 10 months' rent. Insist on a written refund timeline."
+      },
+      "entryNoticeHours": null,
+      "essentialServicesProtected": true,
+      "essentialServicesText": "Landlord shall not cut off or withhold essential supplies or services.",
+      "disputeForum": "Rent Controller / Court",
+      "demandCitation": "the rental agreement read with the Karnataka Rent Act, 1999",
+      "notes": ["Bengaluru customarily asks 6-10 months' deposit; the statutory ceiling is 10 months."]
+    },
+    {
+      "code": "DL",
+      "name": "Delhi-NCR",
+      "country": "IN",
+      "framework": "Delhi Rent Control Act, 1958 (limited applicability) + Registration Act, 1908",
+      "frameworkShort": "Delhi Rent Control Act 1958",
+      "mtaAdopted": false,
+      "depositCapMonths": null,
+      "registration": {
+        "mandatory": false,
+        "rule": "above11Months",
+        "deadlineDays": 120,
+        "section": "Section 17, Registration Act 1908 (leases above 11 months)",
+        "authority": "Sub-Registrar, GNCTD",
+        "consequence": "Leases above 11 months must be registered; police tenant verification is separately mandatory in Delhi."
+      },
+      "rentRevisionNoticeDays": null,
+      "depositRefund": {
+        "days": null,
+        "text": "No statutory refund timeline; governed by the agreement."
+      },
+      "entryNoticeHours": null,
+      "essentialServicesProtected": true,
+      "essentialServicesText": "Withholding essential supplies can be challenged before the Rent Controller / civil court.",
+      "disputeForum": "Rent Controller / Civil Court",
+      "demandCitation": "the rental agreement and applicable law in the National Capital Territory of Delhi",
+      "notes": ["Police tenant verification is required in Delhi; keep the acknowledgement."]
+    },
+    {
+      "code": "HR",
+      "name": "Haryana (Gurugram/Faridabad)",
+      "country": "IN",
+      "framework": "Haryana Urban (Control of Rent and Eviction) Act, 1973 + Registration Act, 1908",
+      "frameworkShort": "Haryana Rent Act 1973",
+      "mtaAdopted": false,
+      "depositCapMonths": null,
+      "registration": {
+        "mandatory": false,
+        "rule": "above11Months",
+        "deadlineDays": 120,
+        "section": "Section 17, Registration Act 1908 (leases above 11 months)",
+        "authority": "Sub-Registrar (Tehsil)",
+        "consequence": "Leases above 11 months must be registered within 4 months of execution."
+      },
+      "rentRevisionNoticeDays": null,
+      "depositRefund": {
+        "days": null,
+        "text": "No statutory refund timeline; governed by the agreement."
+      },
+      "entryNoticeHours": null,
+      "essentialServicesProtected": true,
+      "essentialServicesText": "Withholding essential supplies can be challenged before the Rent Controller.",
+      "disputeForum": "Rent Controller / Civil Court",
+      "demandCitation": "the rental agreement and the Haryana Urban (Control of Rent and Eviction) Act, 1973",
+      "notes": ["Tenant police verification is required in Gurugram."]
+    },
+    {
+      "code": "GENERIC",
+      "name": "Generic / International",
+      "country": "INTL",
+      "framework": "Local tenancy law of your city/country",
+      "frameworkShort": "Generic preset",
+      "mtaAdopted": false,
+      "depositCapMonths": null,
+      "registration": {
+        "mandatory": false,
+        "rule": "none",
+        "deadlineDays": null,
+        "section": "Local law",
+        "authority": "Local registrar / tenancy deposit scheme",
+        "consequence": "Check whether your jurisdiction requires lease registration or a deposit protection scheme."
+      },
+      "rentRevisionNoticeDays": null,
+      "depositRefund": {
+        "days": 30,
+        "text": "Many jurisdictions require deposit refund within 14-30 days of move-out with an itemised deduction list."
+      },
+      "entryNoticeHours": 24,
+      "essentialServicesProtected": true,
+      "essentialServicesText": "Most jurisdictions prohibit landlords from cutting utilities to force a tenant out.",
+      "disputeForum": "Local tenancy tribunal / small claims court",
+      "demandCitation": "the tenancy agreement and the applicable local tenancy law",
+      "notes": []
+    }
+  ]
+}

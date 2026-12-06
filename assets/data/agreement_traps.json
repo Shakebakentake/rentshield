@@ -1,0 +1,702 @@
+{
+  "version": "2026.11",
+  "_schema": "Agreement Trap Scanner catalogue. Each entry of 'traps': id (unique snake_case), title (shown on a red/amber finding), category (deposit | rent | exit | maintenance | charges | privacy | essentials | legal | registration | conduct), severity ('red' = can cost the deposit/home or is unlawful, 'amber' = unfair or needs checking), mode, patterns, requireAll, unless, computed, states, explanation (plain English: why it hurts the tenant), amendment (copy-paste replacement clause), greenTitle (optional), stateNote (optional). All regexes are JavaScript/Dart syntax without inline flags, compiled case-insensitive and matched against normalized agreement text: whitespace collapsed to single spaces, curly quotes/dashes straightened, the Rupee sign and 'Rs.' both written 'Rs', dots dropped from Mr./No./Rs. and 'p.a.' spelled 'per annum', so '[^.;]{0,N}' windows stay inside one clause. mode 'present': the text is split into clauses after '.' or ';'; finding for the first clause where a pattern matches and no unless regex matches IN THAT CLAUSE (so a protective sentence elsewhere cannot hide a trap), provided every requireAll regex matches somewhere in the whole text; snippet is +/-80 chars around that match. To suppress on a document-wide condition use a requireAll anchored negative lookahead, e.g. '^(?![\\s\\S]*\\binventory\\b)'. mode 'absent': protective-clause check over the whole text, skipped when a requireAll regex fails or an unless regex matches anywhere; finding at 'severity' when no pattern matches, otherwise a GREEN finding titled greenTitle (if given). mode 'computed': the Dart function named by 'computed' decides (asymmetricLockIn, asymmetricNotice, escalationAbove10, registrationMissing, depositAboveCap, rentRevisionNoticeShort, depositRefundLate); registrationMissing uses 'patterns' to detect a registration clause, the others ignore 'patterns'; a passing check is reported GREEN with greenTitle when given. states: ['*'] or state codes from state_tenancy_rules.json. stateNote names a state fact appended to the finding: essentialServices | entryNotice | depositRefund | disputeForum.",
+  "traps": [
+    {
+      "id": "asymmetric_lock_in",
+      "title": "One-sided lock-in: only you are locked in",
+      "category": "exit",
+      "severity": "red",
+      "mode": "computed",
+      "computed": "asymmetricLockIn",
+      "patterns": [],
+      "states": ["*"],
+      "explanation": "The lock-in binds only you: leave early and you pay, while the landlord can still end the agreement. A lock-in should bind both parties, otherwise it is just a penalty on the tenant.",
+      "amendment": "The lock-in period of [__] months shall be mutual and binding on both the Licensor and the Licensee. During the lock-in period neither party shall terminate this Agreement, except for a material breach by the other party that remains unremedied 30 days after written notice.",
+      "greenTitle": "Lock-in binds both parties"
+    },
+    {
+      "id": "asymmetric_notice",
+      "title": "Landlord's notice period is shorter than yours",
+      "category": "exit",
+      "severity": "red",
+      "mode": "computed",
+      "computed": "asymmetricNotice",
+      "patterns": [],
+      "states": ["*"],
+      "explanation": "You must give a longer notice than the landlord. The landlord can ask you to leave at short notice while you stay tied to a long one.",
+      "amendment": "Either party may terminate this Agreement after the lock-in period by giving the other party [one month's] prior written notice. The notice period shall be the same for the Licensor and the Licensee.",
+      "greenTitle": "Notice period is equal for both parties"
+    },
+    {
+      "id": "painting_deduction_fixed",
+      "title": "Fixed painting charge deducted from deposit",
+      "category": "deposit",
+      "severity": "red",
+      "mode": "present",
+      "patterns": [
+        "\\bpaint(?:ing)?\\s+(?:charges?|costs?|expenses?)\\b[^.;]{0,100}\\b(?:deduct|borne by the (?:licensee|tenant|lessee)|payable by the (?:licensee|tenant|lessee)|recover)",
+        "\\bdeduct[a-z]*\\b[^.;]{0,100}\\bpaint",
+        "\\bpaint[a-z]*\\b[^.;]{0,80}\\b(?:one|1|half|two|2)\\s*(?:\\(\\w+\\)\\s*)?months?'?s?\\s+(?:of\\s+)?(?:rent|licen[cs]e fee)",
+        "\\b(?:licensee|tenant|lessee)\\b[^.;]{0,60}\\b(?:shall|will|must)\\s+(?:get\\s+the\\s+(?:flat|premises)\\s+)?(?:re-?)?paint(?:ed)?\\b"
+      ],
+      "unless": [
+        "\\bpaint[a-z]*\\b[^.;]{0,80}\\bactual\\s+(?:cost|bills?|expenses?)",
+        "\\bactual\\s+(?:cost|bills?|expenses?)\\b[^.;]{0,60}\\bpaint",
+        "\\bno\\b[^.;]{0,30}\\bpaint(?:ing)?\\s+(?:charges?|costs?|expenses?)\\b"
+      ],
+      "states": ["*"],
+      "explanation": "A fixed painting charge (often one month's rent) is taken from your deposit whatever condition you leave the flat in. Repainting after normal use is the owner's upkeep cost, not damage.",
+      "amendment": "No fixed or lump-sum painting charge shall be deducted from the security deposit. Repainting due to normal wear and tear shall be at the Licensor's cost; the Licensee shall bear painting cost only for damage beyond normal wear and tear, at actual cost supported by bills."
+    },
+    {
+      "id": "cleaning_charges_fixed",
+      "title": "Fixed cleaning charges",
+      "category": "deposit",
+      "severity": "amber",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:deep\\s+)?clean(?:ing)?\\s+(?:charges?|fees?|costs?)\\b[^.;]{0,80}(?:\\bRs\\s*[\\d,]+|\\bdeduct|\\bfixed|\\bflat|\\blump)",
+        "\\bdeduct[a-z]*\\b[^.;]{0,80}\\b(?:deep\\s+)?clean(?:ing)?\\b",
+        "\\b(?:fixed|flat|lump[- ]?sum)\\s+(?:amount\\s+)?(?:of\\s+)?(?:Rs\\s*[\\d,]+\\s+)?(?:towards|for)\\s+(?:deep\\s+)?clean"
+      ],
+      "unless": [
+        "\\bclean[a-z]*\\b[^.;]{0,60}\\bactual\\s+(?:cost|bills?|invoice)",
+        "\\bactual\\s+(?:deep\\s+)?clean(?:ing)?\\s+(?:costs?|charges?|bills?|invoice)\\b",
+        "\\bno\\s+(?:fixed\\s+|flat\\s+|lump[- ]?sum\\s+)?(?:deep\\s+)?clean(?:ing)?\\s+(?:charges?|fees?|costs?)\\b"
+      ],
+      "states": ["*"],
+      "explanation": "A fixed cleaning fee is cut from your deposit even if you hand the flat back clean. Deductions should cover only real, proven costs.",
+      "amendment": "No fixed cleaning charge shall be deducted. If the premises are not handed back reasonably clean, the Licensor may deduct only the actual cleaning cost, supported by an invoice shared with the Licensee."
+    },
+    {
+      "id": "deposit_refund_timeline_missing",
+      "title": "No deadline for refunding your deposit",
+      "category": "deposit",
+      "severity": "amber",
+      "mode": "absent",
+      "patterns": [
+        "\\b(?:deposit|security)\\b[^.;]{0,150}\\b(?:refund|return|repa)[a-z]*\\b[^.;]{0,100}\\b(?:within\\s+\\w+(?:-\\w+)?\\s*(?:\\(\\w+\\)\\s*)?(?:days?|weeks?|months?)|at\\s+the\\s+time\\s+of\\s+(?:vacating|handing\\s+over|handover|delivery)|on\\s+the\\s+(?:same\\s+)?(?:day|date)\\b|(?:on|upon)\\s+(?:vacating|handover|handing\\s+over|delivery)|simultaneously|same\\s+day)",
+        "\\b(?:refund|return|repa)[a-z]*\\b[^.;]{0,60}\\b(?:deposit|security)\\b[^.;]{0,150}\\b(?:within\\s+\\w+|at\\s+the\\s+time\\s+of|on\\s+the\\s+(?:same\\s+)?(?:day|date)\\b|(?:on|upon)\\s+(?:vacating|handover|handing\\s+over)|simultaneously|same\\s+day)"
+      ],
+      "states": ["*"],
+      "stateNote": "depositRefund",
+      "explanation": "The agreement never says when your deposit comes back, so the refund can be delayed indefinitely.",
+      "amendment": "The security deposit shall be refunded in full by bank transfer on the day the Licensee hands over vacant possession and the keys, less only such amounts as are itemised in writing and supported by bills. Any delay shall carry simple interest at 12% per annum on the unpaid amount.",
+      "greenTitle": "Deposit refund timeline is defined"
+    },
+    {
+      "id": "refund_after_new_tenant",
+      "title": "Refund only after a new tenant is found",
+      "category": "deposit",
+      "severity": "red",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:new|next|another|subsequent|incoming|fresh)\\s+(?:tenant|licensee|lessee|occupant)s?\\b[^.;]{0,100}\\b(?:refund|return|repa)",
+        "\\b(?:refund|return|repa)[a-z]*\\b[^.;]{0,120}\\b(?:after|upon|once|until|till|only when)\\b[^.;]{0,40}\\b(?:new|next|another|incoming|fresh)\\s+(?:tenant|licensee|lessee|occupant)",
+        "\\bre-?(?:let|rent)(?:ting)?\\b[^.;]{0,60}\\b(?:refund|deposit)"
+      ],
+      "unless": [
+        "\\bnot\\s+(?:be\\s+)?(?:linked|conditional|dependent|subject)\\b"
+      ],
+      "states": ["*"],
+      "explanation": "Your refund depends on the landlord finding the next tenant, which you cannot control. The deposit is owed to you when you hand over the flat.",
+      "amendment": "Refund of the security deposit shall not be linked to, or conditional upon, the Licensor finding a new licensee or re-letting the premises."
+    },
+    {
+      "id": "deposit_forfeiture_entire",
+      "title": "Entire deposit can be forfeited",
+      "category": "deposit",
+      "severity": "red",
+      "mode": "present",
+      "patterns": [
+        "\\bforfeit[a-z]*\\b[^.;]{0,60}\\b(?:entire|whole|full|total|complete|all)\\b[^.;]{0,20}\\b(?:security\\s+)?(?:deposit|advance)",
+        "\\b(?:entire|whole|full|total)\\s+(?:security\\s+)?(?:deposit|advance)\\b[^.;]{0,60}\\bforfeit",
+        "\\b(?:deposit|advance)\\b[^.;]{0,40}\\b(?:shall|will|may)\\s+(?:stand\\s+|be\\s+)?forfeited"
+      ],
+      "unless": [
+        "\\bnot\\s+(?:be\\s+)?(?:liable\\s+to\\s+be\\s+)?forfeit",
+        "\\bno\\s+forfeiture\\b"
+      ],
+      "states": ["*"],
+      "explanation": "One missed payment or an early exit could cost you the whole deposit. A penalty far above the real loss is generally unenforceable (Section 74, Indian Contract Act), but recovering the money is slow.",
+      "amendment": "The security deposit shall not be forfeited in whole or in part. The Licensor may deduct only unpaid rent or charges and the actual cost of damage beyond normal wear and tear, itemised in writing with bills."
+    },
+    {
+      "id": "non_refundable_deposit_portion",
+      "title": "Part of the deposit is non-refundable",
+      "category": "deposit",
+      "severity": "red",
+      "mode": "present",
+      "patterns": [
+        "\\bnon[- ]?refundable\\b[^.;]{0,60}\\b(?:deposit|advance|security)",
+        "\\b(?:deposit|advance|security)\\b[^.;]{0,60}\\bnon[- ]?refundable",
+        "\\b(?:deposit|advance)\\b[^.;]{0,60}\\b(?:shall|will)\\s+not\\s+be\\s+(?:refunded|returned|repaid)"
+      ],
+      "unless": [
+        "\\bno\\s+(?:part|portion)\\b[^.;]{0,40}\\bnon[- ]?refundable",
+        "\\bnot\\s+(?:a\\s+)?non[- ]?refundable"
+      ],
+      "states": ["*"],
+      "explanation": "Part of your 'deposit' is really an extra fee you never get back. A security deposit must be fully refundable.",
+      "amendment": "The entire security deposit is fully refundable. No part of it is a non-refundable fee, charge or advance."
+    },
+    {
+      "id": "rent_hike_discretion",
+      "title": "Landlord can raise rent mid-term at will",
+      "category": "rent",
+      "severity": "red",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:licensor|landlord|lessor|owner)\\b[^.;]{0,60}\\b(?:may|shall be entitled to|is entitled to|reserves the right to|can|shall have the right to)\\b[^.;]{0,30}\\b(?:increase|revise|enhance|hike|change)\\b[^.;]{0,30}\\b(?:rent|licen[cs]e fee|compensation)",
+        "\\b(?:rent|licen[cs]e fee|compensation)\\b[^.;]{0,40}\\b(?:may|can|shall)\\s+be\\s+(?:increased|revised|enhanced|hiked)\\b[^.;]{0,60}\\b(?:at any time|discretion|as (?:decided|determined) by|from time to time)"
+      ],
+      "unless": [
+        "\\b(?:licensor|landlord|lessor|owner)\\b[^.;]{0,30}\\b(?:(?:may|can|shall|will)\\s+not|cannot)\\b[^.;]{0,30}\\b(?:increase|revise|enhance|hike|change)"
+      ],
+      "states": ["*"],
+      "explanation": "The landlord can raise the rent mid-term whenever they like, which makes the agreed rent meaningless.",
+      "amendment": "The monthly rent is fixed for the entire term of this Agreement. Any revision shall apply only on renewal, by mutual written agreement, with at least 90 days' prior written notice."
+    },
+    {
+      "id": "escalation_above_10",
+      "title": "Annual rent escalation above 10%",
+      "category": "rent",
+      "severity": "amber",
+      "mode": "computed",
+      "computed": "escalationAbove10",
+      "patterns": [],
+      "states": ["*"],
+      "explanation": "A yearly increase above 10% is well over the usual 5-10% in Indian cities and compounds quickly.",
+      "amendment": "The rent shall be increased by not more than [5]% on renewal after completion of each term, and not during the term.",
+      "greenTitle": "Annual escalation is within 10%"
+    },
+    {
+      "id": "auto_renewal_with_hike",
+      "title": "Automatic renewal with a built-in hike",
+      "category": "rent",
+      "severity": "amber",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:automatic(?:ally)?|auto)[- ]?renew[a-z]*\\b[^.;]{0,120}\\b(?:increase|escalat|enhance|hike|\\d+(?:\\.\\d+)?\\s*%)",
+        "\\bdeemed\\s+(?:to\\s+(?:have\\s+been|be)\\s+)?(?:renewed|extended)\\b[^.;]{0,120}\\b(?:increase|escalat|enhance|hike|\\d+(?:\\.\\d+)?\\s*%)",
+        "\\brenew[a-z]*\\s+automatically\\b[^.;]{0,120}\\b(?:increase|escalat|enhance|hike|\\d+(?:\\.\\d+)?\\s*%)"
+      ],
+      "states": ["*"],
+      "explanation": "The agreement renews itself with a hike unless you remember to object, so silence locks you into a higher rent.",
+      "amendment": "This Agreement shall not renew automatically. Any renewal and any revised rent shall be agreed in writing by both parties at least 30 days before expiry."
+    },
+    {
+      "id": "utility_disconnection",
+      "title": "Threat to cut water, electricity or other essentials",
+      "category": "essentials",
+      "severity": "red",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:disconnect|cut[- ]?off|cut|stop|suspend|withh[oe]ld|discontinue)[a-z]*\\b[^.;]{0,60}\\b(?:electricity|water|power|gas|lift|elevator|essential\\s+(?:supply|supplies|services?))",
+        "\\b(?:electricity|water|power|lift|gas)\\b[^.;]{0,40}\\b(?:shall|will|may|can)\\s+be\\s+(?:disconnected|cut|stopped|suspended|discontinued|withheld)"
+      ],
+      "unless": [
+        "\\b(?:shall|will|must)\\s+not\\b[^.;]{0,20}\\b(?:disconnect|cut|stop|suspend|withh[oe]ld|discontinue)[a-z]*\\b[^.;]{0,60}\\b(?:electricity|water|power|lift|gas|essential)",
+        "\\b(?:power|load)[\\s-]cuts?\\b",
+        "\\bnot\\s+(?:be\\s+)?(?:liable|responsible)\\b[^.;]{0,40}\\b(?:interruption|stoppage|shortage|failure)\\b"
+      ],
+      "states": ["*"],
+      "stateNote": "essentialServices",
+      "explanation": "The landlord reserves the right to cut water, electricity or other essential services to pressure you. Withholding essential supplies is prohibited in most Indian states.",
+      "amendment": "The Licensor shall not cut off, withhold or interrupt any essential supply or service (water, electricity, lift, sanitation, gas) for any reason, including a dispute about rent or other dues."
+    },
+    {
+      "id": "entry_without_notice",
+      "title": "Landlord can enter without notice",
+      "category": "privacy",
+      "severity": "red",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:licensor|landlord|lessor|owner)\\b[^.;]{0,100}\\b(?:enter|entry|inspect|inspection|access|visit)\\b[^.;]{0,80}\\b(?:at any time|any time|without (?:any )?(?:prior )?(?:notice|intimation|permission)|at all (?:reasonable )?times|at (?:his|her|its|their) (?:convenience|discretion))",
+        "\\b(?:right to|free to|entitled to)\\s+(?:enter|inspect)\\b[^.;]{0,60}\\bwithout\\b"
+      ],
+      "unless": [
+        "\\b(?:\\d+|twenty[- ]four|forty[- ]eight)\\s*(?:\\(\\w+\\)\\s*)?hours?'?\\s+(?:(?:prior|advance|written)\\s+)*(?:notice|intimation)",
+        "\\b(?:with|after|upon)\\s+(?:giving\\s+)?(?:(?:a|due|reasonable|prior|advance|written)\\s+)*(?:notice|intimation|appointment)\\b"
+      ],
+      "states": ["*"],
+      "stateNote": "entryNotice",
+      "explanation": "The landlord, or anyone they send, can walk into your home whenever they want. You are entitled to privacy and prior notice.",
+      "amendment": "The Licensor may enter the premises only for inspection or repairs, at a reasonable time, after giving at least 24 hours' prior written notice to the Licensee, except in a genuine emergency."
+    },
+    {
+      "id": "duplicate_keys_retained",
+      "title": "Landlord keeps a duplicate key",
+      "category": "privacy",
+      "severity": "amber",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:retain|keep|hold|have)[a-z]*\\b[^.;]{0,40}\\b(?:duplicate|spare|second|extra|another|additional)\\s+(?:set\\s+of\\s+)?keys?\\b",
+        "\\b(?:duplicate|spare|extra)\\s+(?:set\\s+of\\s+)?keys?\\b[^.;]{0,60}\\b(?:licensor|landlord|lessor|owner)\\b"
+      ],
+      "unless": [
+        "\\b(?:shall|will|must)\\s+not\\s+(?:retain|keep|hold|have)\\b"
+      ],
+      "states": ["*"],
+      "explanation": "The owner keeps a spare key to your home, so you cannot control who enters or prove who caused a loss.",
+      "amendment": "All keys of the premises shall be handed over to the Licensee. The Licensor shall not retain any duplicate key, except a sealed set kept for emergencies with the Licensee's written consent."
+    },
+    {
+      "id": "deductions_sole_discretion",
+      "title": "Deposit deductions at landlord's sole discretion",
+      "category": "deposit",
+      "severity": "red",
+      "mode": "present",
+      "patterns": [
+        "\\bdeduct[a-z]*\\b[^.;]{0,100}\\b(?:sole|absolute|own|exclusive|unfettered)\\s+discretion\\b",
+        "\\b(?:sole|absolute|exclusive|unfettered)\\s+discretion\\b[^.;]{0,100}\\bdeduct",
+        "\\b(?:deduct|adjust)[a-z]*\\b[^.;]{0,80}\\bas\\s+(?:the\\s+)?(?:licensor|landlord|lessor|owner)\\s+(?:may\\s+)?(?:deems?|thinks?|considers?)\\s+(?:fit|proper|necessary|appropriate)",
+        "\\b(?:decision|assessment|opinion)\\s+of\\s+the\\s+(?:licensor|landlord|lessor|owner)\\b[^.;]{0,60}\\b(?:final|binding|conclusive)\\b"
+      ],
+      "states": ["*"],
+      "explanation": "The landlord alone decides how much to cut from your deposit, with no bills and no say for you.",
+      "amendment": "Any deduction from the security deposit shall be limited to unpaid dues and the actual cost of damage beyond normal wear and tear, itemised in writing with copies of bills, and agreed by both parties. Undisputed amounts shall be refunded without delay."
+    },
+    {
+      "id": "unilateral_term_change",
+      "title": "Landlord can change the terms on their own",
+      "category": "legal",
+      "severity": "red",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:licensor|landlord|lessor|owner)\\b[^.;]{0,60}\\b(?:may|reserves the right to|shall have the right to|is entitled to|can)\\b[^.;]{0,30}\\b(?:change|alter|amend|modify|vary|add to)\\b[^.;]{0,30}\\b(?:terms|conditions|rules|this agreement|clauses?)\\b",
+        "\\b(?:terms|conditions|rules)\\b[^.;]{0,40}\\b(?:may|can|shall)\\s+be\\s+(?:changed|altered|amended|modified|varied)\\b[^.;]{0,60}\\b(?:by the (?:licensor|landlord|lessor|owner)|at any time|without (?:any )?(?:notice|consent))"
+      ],
+      "states": ["*"],
+      "explanation": "The landlord can rewrite the agreement after you sign, so nothing you agreed is actually fixed.",
+      "amendment": "No term of this Agreement shall be changed except by a written amendment signed by both the Licensor and the Licensee."
+    },
+    {
+      "id": "structural_repairs_tenant",
+      "title": "Structural or major repairs put on you",
+      "category": "maintenance",
+      "severity": "red",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:structural|major|capital)\\s+(?:repairs?|defects?|works?|damages?)\\b(?:(?!\\b(?:licensor|landlord|lessor|owner)\\b)[^.;]){0,80}\\b(?:licensee|tenant|lessee|second party)\\b[^.;]{0,20}\\b(?:shall|will|to|must)\\s+(?:bear|pay|be responsible|carry out|rectify)",
+        "\\b(?:licensee|tenant|lessee)\\b[^.;]{0,80}\\b(?:bear|pay for|be responsible for|carry out)\\b(?:(?!\\b(?:licensor|landlord|lessor|owner)\\b)[^.;]){0,40}\\b(?:structural|major|capital|all)\\s+repairs?\\b",
+        "\\b(?:structural|major)\\s+repairs?\\b[^.;]{0,60}\\b(?:borne|paid|payable)\\s+by\\s+the\\s+(?:licensee|tenant|lessee)\\b",
+        "\\ball\\s+repairs?\\b[^.;]{0,30}\\b(?:whatsoever|of whatever nature|of any nature|major (?:or|and) minor)\\b[^.;]{0,60}\\b(?:licensee|tenant|lessee)\\b"
+      ],
+      "states": ["*"],
+      "explanation": "You are made to pay for structural or major repairs (seepage, leakage, wiring, plumbing lines). Those are the owner's responsibility; a tenant handles only minor day-to-day repairs.",
+      "amendment": "Structural and major repairs (including seepage, leakage, roof, walls, wiring, plumbing lines and fixtures provided by the Licensor) shall be the Licensor's responsibility and cost. The Licensee shall bear only minor day-to-day repairs arising from the Licensee's use."
+    },
+    {
+      "id": "property_tax_on_tenant",
+      "title": "Property tax shifted to you",
+      "category": "charges",
+      "severity": "amber",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:property|municipal|house)\\s+tax(?:es)?\\b(?:(?!\\b(?:licensor|landlord|lessor|owner)\\b)[^.;]){0,80}\\b(?:licensee|tenant|lessee|second party)\\b[^.;]{0,30}\\b(?:shall|will|to|must)\\s+(?:pay|bear|be borne|reimburse)",
+        "\\b(?:property|municipal|house)\\s+tax(?:es)?\\b[^.;]{0,60}\\b(?:borne|paid|payable|reimbursed)\\s+by\\s+the\\s+(?:licensee|tenant|lessee)\\b",
+        "\\b(?:licensee|tenant|lessee)\\b[^.;]{0,30}\\b(?:shall|will|must|to)\\s+(?:pay|bear|reimburse)\\b(?:(?!\\b(?:licensor|landlord|lessor|owner)\\b)[^.;]){0,60}\\b(?:property|municipal|house)\\s+tax"
+      ],
+      "states": ["*"],
+      "explanation": "Property tax is the owner's legal liability. Passing it to you quietly raises your rent.",
+      "amendment": "All property taxes, municipal taxes and cesses on the premises shall be paid by the Licensor."
+    },
+    {
+      "id": "society_fees_on_tenant",
+      "title": "Society transfer / non-occupancy / move-in fees on you",
+      "category": "charges",
+      "severity": "amber",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:transfer|move[- ]?in|move[- ]?out|shifting|non[- ]?occupancy|entry)\\s+(?:fees?|charges?)\\b(?:(?!\\b(?:licensor|landlord|lessor|owner)\\b)[^.;]){0,80}\\b(?:licensee|tenant|lessee)\\b",
+        "\\b(?:licensee|tenant|lessee)\\b[^.;]{0,40}\\b(?:pay|bear)\\b(?:(?!\\b(?:licensor|landlord|lessor|owner)\\b)[^.;]){0,60}\\b(?:transfer|non[- ]?occupancy|move[- ]?in|move[- ]?out|shifting)\\s+(?:fees?|charges?)"
+      ],
+      "states": ["*"],
+      "explanation": "Society transfer, non-occupancy or move-in charges are levied on the owner for letting out the flat; here they are passed on to you.",
+      "amendment": "Any society transfer, non-occupancy, move-in or move-out charges levied on account of this licence shall be borne by the Licensor."
+    },
+    {
+      "id": "early_exit_full_lockin_rent",
+      "title": "Rent for the whole remaining lock-in if you leave early",
+      "category": "exit",
+      "severity": "red",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:pay|liable to pay|payable|forfeit|deduct)[a-z]*\\b[^.;]{0,60}\\b(?:rent|licen[cs]e fee|compensation)\\b[^.;]{0,40}\\b(?:for|of)\\s+the\\s+(?:remaining|balance|unexpired|entire|residual)\\s+(?:lock[- ]?in\\s+)?(?:period|term|tenure|months)\\b",
+        "\\b(?:rent|licen[cs]e fee|compensation)\\s+for\\s+the\\s+(?:remaining|balance|unexpired|entire|residual)\\b[^.;]{0,40}\\b(?:lock[- ]?in|period|term|tenure|months)\\b",
+        "\\b(?:remaining|balance|unexpired)\\s+(?:lock[- ]?in\\s+)?(?:period|term|months)\\b[^.;]{0,60}\\b(?:payable|recovered|deducted|forfeited)\\b"
+      ],
+      "states": ["*"],
+      "explanation": "Leaving early costs you rent for every remaining lock-in month, even if the landlord re-lets quickly. That is a penalty, not compensation.",
+      "amendment": "If the Licensee terminates during the lock-in period, the Licensee's liability shall be limited to [one] month's rent in lieu of notice. No rent shall be payable for the remaining lock-in period."
+    },
+    {
+      "id": "late_interest_high",
+      "title": "18% or more interest on late rent",
+      "category": "rent",
+      "severity": "red",
+      "mode": "present",
+      "patterns": [
+        "\\binterest\\b(?![^.;]*\\b(?:refund|deposit)\\b)[^.;]{0,60}?\\b(?:1[89]|[2-9]\\d|\\d{3})(?:\\.\\d+)?\\s*(?:%|per\\s?cent)",
+        "\\binterest\\b(?![^.;]*\\b(?:refund|deposit)\\b)[^.;]{0,60}?\\b(?:1\\.5|[2-9](?:\\.\\d+)?)\\s*(?:%|per\\s?cent)\\s*(?:per|a|each|every)\\s+month",
+        "\\b(?:1[89]|[2-9]\\d|\\d{3})(?:\\.\\d+)?\\s*(?:%|per\\s?cent)\\s*(?:(?:per\\s+annum|p\\s?a|simple|compound|annual)\\s+)*interest\\b(?![^.;]*\\b(?:refund|deposit)\\b)"
+      ],
+      "states": ["*"],
+      "explanation": "Interest of 18% a year or more on late rent is punitive and far above bank rates.",
+      "amendment": "Rent delayed beyond 7 days of the due date shall attract simple interest at not more than 9% per annum for the period of delay."
+    },
+    {
+      "id": "late_fee_per_day",
+      "title": "Uncapped per-day late fee",
+      "category": "rent",
+      "severity": "amber",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:late|delay(?:ed)?|belated)\\b[^.;]{0,40}\\b(?:fine|penalty|fee|charges?)\\b[^.;]{0,40}\\b(?:per|a|each|every)\\s+day\\b",
+        "\\bRs\\s*[\\d,]+\\s*(?:\\/-\\s*)?(?:per|a|each|every)\\s+day\\b[^.;]{0,60}\\b(?:delay|late)"
+      ],
+      "states": ["*"],
+      "explanation": "A per-day late fee grows without limit and can quickly exceed the rent itself.",
+      "amendment": "A late fee, if any, shall not exceed Rs [500] in total per month of delay, and shall apply only after a 7-day grace period."
+    },
+    {
+      "id": "overstay_penalty",
+      "title": "Overstay penalty (check it is within limits)",
+      "category": "exit",
+      "severity": "amber",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:overstay|hold(?:s|ing)?\\s+over|fail(?:s|ed|ure)?\\s+to\\s+(?:vacate|hand\\s+over|handover|deliver))\\b[^.;]{0,150}\\b(?:double|twice|two times|2x|triple|thrice|three times|3x|four times|4x|\\d+\\s*times|penalty|damages|per day)\\b"
+      ],
+      "states": ["*"],
+      "explanation": "A penalty for staying past the end date. Under the Model Tenancy Act a landlord may charge twice the rent for the first two months of overstay and four times the rent after that, so the clause should stay within that and apply only after the tenancy has validly ended.",
+      "amendment": "If the Licensee fails to vacate after expiry or valid termination of this Agreement, the Licensee shall pay compensation not exceeding twice the monthly rent for the first two months and four times the monthly rent thereafter, calculated pro rata, and no other penalty."
+    },
+    {
+      "id": "far_jurisdiction",
+      "title": "Disputes only in one named city's courts",
+      "category": "legal",
+      "severity": "amber",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:exclusive|sole|only)\\s+jurisdiction\\b",
+        "\\bcourts?\\s+(?:at|in|of)\\s+[a-z ]{2,40}\\s+(?:alone|only)\\s+(?:shall\\s+)?(?:have|has)\\s+jurisdiction\\b"
+      ],
+      "states": ["*"],
+      "stateNote": "disputeForum",
+      "explanation": "Disputes can be heard only in one named city's courts. If that is not where the flat is, you would have to travel to contest a deposit or eviction case.",
+      "amendment": "Any dispute arising from this Agreement shall be subject to the jurisdiction of the Rent Authority and courts having jurisdiction over the place where the premises are situated."
+    },
+    {
+      "id": "landlord_appointed_arbitrator",
+      "title": "Arbitrator chosen by the landlord alone",
+      "category": "legal",
+      "severity": "red",
+      "mode": "present",
+      "patterns": [
+        "\\barbitrat(?:or|ion)\\b[^.;]{0,80}\\b(?:appointed|nominated|chosen|selected)\\s+(?:solely\\s+|only\\s+|exclusively\\s+)?by\\s+the\\s+(?:licensor|landlord|lessor|owner)\\b",
+        "\\b(?:licensor|landlord|lessor|owner)\\b[^.;]{0,40}\\b(?:shall|may)\\s+(?:appoint|nominate)\\b[^.;]{0,30}\\b(?:sole\\s+)?arbitrator\\b"
+      ],
+      "states": ["*"],
+      "explanation": "The landlord alone picks the arbitrator who decides any dispute with you. Indian courts have held that one party cannot unilaterally appoint a sole arbitrator.",
+      "amendment": "Any dispute shall be referred to a sole arbitrator appointed by mutual consent of both parties or, failing agreement within 30 days, as provided under the Arbitration and Conciliation Act, 1996. The seat shall be the city where the premises are situated."
+    },
+    {
+      "id": "eviction_without_cause",
+      "title": "Eviction without reason, notice or cure period",
+      "category": "exit",
+      "severity": "red",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:licensor|landlord|lessor|owner)\\b[^.;]{0,60}\\b(?:terminate|evict|cancel|revoke|determine)\\b[^.;]{0,80}\\b(?:at any time|without (?:assigning|giving|stating) any reasons?|without any reasons?|without (?:any )?(?:prior )?notice|forthwith|with immediate effect)\\b(?![^.;]*\\b(?:by|after|on) giving\\b)",
+        "\\b(?:licensee|tenant|lessee)\\b[^.;]{0,40}\\b(?:shall|must|will)\\s+(?:have to\\s+)?vacate\\b[^.;]{0,40}\\b(?:immediately|forthwith|within (?:24|twenty[- ]four|48|forty[- ]eight) hours|on demand)\\b",
+        "\\bwithout\\s+(?:assigning|giving|stating)\\s+any\\s+reasons?\\b[^.;]{0,80}\\b(?:terminat|evict|vacate)"
+      ],
+      "states": ["*"],
+      "explanation": "The landlord can end your tenancy at any time, without a reason, notice or a chance to fix a problem, leaving you open to sudden eviction.",
+      "amendment": "The Licensor may terminate this Agreement only (a) after the lock-in period by giving [one month's] prior written notice, or (b) for a material breach by the Licensee that remains unremedied 30 days after written notice specifying the breach."
+    },
+    {
+      "id": "unlimited_indemnity",
+      "title": "Unlimited indemnity by you",
+      "category": "legal",
+      "severity": "amber",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:licensee|tenant|lessee)\\b[^.;]{0,60}\\b(?:indemnify|keep\\s+(?:the\\s+(?:licensor|landlord|lessor|owner)\\s+)?indemnified|hold\\s+harmless)\\b[^.;]{0,150}\\b(?:all|any|every)\\b[^.;]{0,40}\\b(?:loss(?:es)?|claims?|damages?|costs?|liabilit(?:y|ies)|expenses?)\\b",
+        "\\bindemnif[a-z]*\\b[^.;]{0,100}\\b(?:whatsoever|of any nature|howsoever|of whatever nature)\\b"
+      ],
+      "unless": [
+        "\\bindemnif[a-z]*\\b[^.;]{0,150}\\b(?:caused by|arising (?:out of|from)|due to|resulting from)\\s+(?:the\\s+)?(?:licensee|tenant|lessee)'?s?\\s+(?:own\\s+)?(?:negligence|default|breach|wilful|willful)",
+        "\\bmutual(?:ly)?\\s+indemnif"
+      ],
+      "states": ["*"],
+      "explanation": "You promise to cover the landlord for any loss or claim of any kind, even ones you did not cause.",
+      "amendment": "The Licensee shall indemnify the Licensor only for direct losses caused by the Licensee's own negligence or breach of this Agreement, and not for any loss arising from the condition of the premises or the acts of the Licensor or third parties."
+    },
+    {
+      "id": "as_is_no_inventory",
+      "title": "'As is where is' with no inventory",
+      "category": "maintenance",
+      "severity": "amber",
+      "mode": "present",
+      "patterns": [
+        "\\bas[- ]is,?\\s+(?:and\\s+)?where[- ]is\\b",
+        "\\bin\\s+(?:its\\s+)?(?:present|existing|current)\\s+(?:condition|state)\\s+(?:on\\s+)?(?:an?\\s+)?[\"']?as[- ]is\\b"
+      ],
+      "requireAll": [
+        "^(?![\\s\\S]*\\b(?:inventory|annexure|schedule\\s+of\\s+(?:fixtures|fittings|furniture|items)|list\\s+of\\s+(?:fixtures|fittings|furniture|items|articles))\\b)"
+      ],
+      "states": ["*"],
+      "explanation": "You accept the flat 'as is where is' with no inventory or condition record, so the landlord can later blame you for defects that already existed.",
+      "amendment": "The premises are handed over in the condition recorded in the attached Annexure (inventory of fixtures, fittings and furniture, with dated photographs) signed by both parties. Defects listed there shall not be charged to the Licensee."
+    },
+    {
+      "id": "wear_and_tear_missing",
+      "title": "No 'normal wear and tear' exception",
+      "category": "deposit",
+      "severity": "amber",
+      "mode": "absent",
+      "patterns": ["\\b(?:normal|reasonable|ordinary|fair|natural)\\s+wear\\s+(?:and|&)\\s+tear\\b"],
+      "states": ["*"],
+      "explanation": "Without a 'normal wear and tear' exception, the landlord can charge you for the ordinary ageing of paint, fittings and furniture.",
+      "amendment": "The Licensee shall not be liable for normal wear and tear, ageing, or damage due to natural causes, and no deduction from the security deposit shall be made on that account.",
+      "greenTitle": "Normal wear and tear is protected"
+    },
+    {
+      "id": "electricity_rate_arbitrary",
+      "title": "Electricity at a per-unit rate set by the landlord",
+      "category": "charges",
+      "severity": "amber",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:electricity|power|electric)\\b[^.;]{0,60}\\bRs\\s*\\d+(?:\\.\\d+)?\\s*(?:\\/-\\s*)?(?:per|\\/|a|for each)\\s*(?:unit|kwh)\\b",
+        "\\bper\\s+unit\\b[^.;]{0,40}\\b(?:as\\s+(?:decided|fixed|determined)\\s+by|at\\s+the\\s+discretion\\s+of)\\b",
+        "\\b(?:electricity|power)\\s+(?:charges?|bills?)\\b[^.;]{0,60}\\bas\\s+(?:decided|fixed|determined|charged)\\s+by\\s+the\\s+(?:licensor|landlord|lessor|owner)\\b"
+      ],
+      "unless": [
+        "\\b(?:electricity|power)\\b[^.;]{0,80}\\bas\\s+per\\s+(?:the\\s+)?(?:actual|meter|bill|discom|board|tariff|sanctioned\\s+tariff)\\b"
+      ],
+      "states": ["*"],
+      "explanation": "Electricity is billed at a per-unit rate the landlord picks, usually well above the DISCOM tariff, instead of at actual meter readings.",
+      "amendment": "Electricity charges shall be paid as per actual consumption recorded on the separate meter, at the tariff billed by the electricity distribution company, against a copy of the bill."
+    },
+    {
+      "id": "water_flat_rate",
+      "title": "Flat-rate water charges",
+      "category": "charges",
+      "severity": "amber",
+      "mode": "present",
+      "patterns": [
+        "\\bwater\\s+(?:charges?|bills?|tax)\\b[^.;]{0,60}\\b(?:fixed|flat|lump[- ]?sum|Rs\\s*[\\d,]+\\s*(?:\\/-\\s*)?(?:per|a|every|each)\\s+month)",
+        "\\b(?:fixed|flat)\\s+(?:monthly\\s+)?(?:water|rate\\s+for\\s+water)\\b"
+      ],
+      "unless": ["\\bwater\\b[^.;]{0,60}\\b(?:at\\s+)?(?:actuals?|as\\s+per\\s+(?:the\\s+)?(?:meter|bill|society\\s+bill))\\b"],
+      "states": ["*"],
+      "explanation": "Water is charged at a fixed amount set by the landlord instead of the actual society or municipal bill.",
+      "amendment": "Water charges shall be paid at actuals as per the society/municipal bill for the premises, a copy of which shall be shared with the Licensee."
+    },
+    {
+      "id": "cash_only_no_receipt",
+      "title": "Cash-only rent or no receipts",
+      "category": "rent",
+      "severity": "red",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:rent|licen[cs]e fee|compensation|payments?|deposit)\\b(?:(?!\\b(?:not|never)\\s+in\\s+cash)[^.;]){0,60}?\\bin\\s+cash\\b",
+        "\\bcash\\s+only\\b",
+        "\\bonly\\s+(?:by|in|through)\\s+cash\\b",
+        "\\bno\\s+(?:rent\\s+)?receipts?\\b",
+        "\\breceipts?\\s+(?:shall|will)\\s+not\\s+be\\s+(?:issued|given|provided)\\b"
+      ],
+      "states": ["*"],
+      "explanation": "Cash payments without receipts leave you with no proof that you paid, which matters in a deposit dispute and for your HRA claim.",
+      "amendment": "All payments under this Agreement shall be made by bank transfer, UPI or cheque to the Licensor's own bank account, and the Licensor shall issue a rent receipt for every payment."
+    },
+    {
+      "id": "brokerage_on_renewal",
+      "title": "Brokerage charged again on renewal",
+      "category": "charges",
+      "severity": "amber",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:brokerage|commission|service\\s+charges?)\\b[^.;]{0,80}\\b(?:renew(?:al|ed)?|extension|extend(?:ed)?)\\b",
+        "\\b(?:renew(?:al|ed)?|extension)\\b[^.;]{0,80}\\b(?:brokerage|commission)\\b"
+      ],
+      "unless": ["\\b(?:no|nil|not|without)\\b[^.;]{0,20}\\b(?:brokerage|commission)\\b"],
+      "states": ["*"],
+      "explanation": "The broker gets paid again every time you renew, even though they do nothing for the renewal.",
+      "amendment": "No brokerage, commission or service charge shall be payable by the Licensee on renewal or extension of this Agreement."
+    },
+    {
+      "id": "stamp_registration_cost_tenant",
+      "title": "Stamp duty and registration cost wholly on you",
+      "category": "registration",
+      "severity": "amber",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:stamp\\s+duty|registration\\s+(?:fees?|charges?|costs?|expenses?))\\b[^.;]{0,100}\\b(?:borne|paid|payable)\\s+(?:wholly\\s+|entirely\\s+|fully\\s+|solely\\s+|exclusively\\s+)?by\\s+the\\s+(?:licensee|tenant|lessee)\\b(?!\\s+and\\b)",
+        "\\b(?:licensee|tenant|lessee)\\b[^.;]{0,40}\\b(?:shall|will|to)\\s+(?:bear|pay)\\b[^.;]{0,30}\\b(?:stamp\\s+duty|registration\\s+(?:fees?|charges?|costs?))"
+      ],
+      "unless": [
+        "\\b(?:equally|shared|50\\s*[:%\\/]\\s*50|half[- ]and[- ]half|in\\s+equal\\s+(?:shares|proportions?)|by\\s+both\\s+(?:the\\s+)?parties)\\b"
+      ],
+      "states": ["*"],
+      "explanation": "You pay the full stamp duty and registration cost even though the agreement protects the owner too. These costs are usually shared equally.",
+      "amendment": "Stamp duty, registration fees and incidental charges for this Agreement shall be shared equally by the Licensor and the Licensee."
+    },
+    {
+      "id": "guest_ban",
+      "title": "Guests or visitors banned",
+      "category": "conduct",
+      "severity": "amber",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:guests?|visitors?|friends|relatives)\\b[^.;]{0,60}\\b(?:not\\s+(?:be\\s+)?(?:allowed|permitted)|prohibited|banned|disallowed|without\\s+(?:the\\s+)?(?:prior\\s+)?(?:written\\s+)?(?:permission|consent|approval))\\b",
+        "\\b(?:no|not\\s+allow(?:ed)?\\s+any)\\s+(?:overnight\\s+)?(?:guests?|visitors?)\\b",
+        "\\b(?:overnight|night)\\s+(?:stay|guests?)\\b[^.;]{0,40}\\b(?:not|prohibit)"
+      ],
+      "states": ["*"],
+      "explanation": "Restricting guests or visitors in your own home is unreasonable; you are entitled to have family and friends over.",
+      "amendment": "The Licensee may have guests and visitors in the premises, subject only to the society's general rules applicable to all residents."
+    },
+    {
+      "id": "police_verification_missing",
+      "title": "Police verification responsibility not stated",
+      "category": "legal",
+      "severity": "amber",
+      "mode": "absent",
+      "patterns": [
+        "\\bpolice\\s+(?:tenant\\s+)?verification\\b",
+        "\\btenant\\s+verification\\b",
+        "\\bpolice\\s+(?:station|authorities)\\b[^.;]{0,60}\\b(?:intimat|inform|verif)"
+      ],
+      "states": ["*"],
+      "explanation": "Tenant police verification is mandatory in many cities (for example Mumbai, Delhi and Gurugram). The agreement should say who files it; otherwise the penalty for not filing can land on both of you.",
+      "amendment": "The Licensor shall complete the tenant police verification within 7 days of execution of this Agreement, with the Licensee's cooperation, and share the acknowledgement with the Licensee.",
+      "greenTitle": "Police verification responsibility is defined"
+    },
+    {
+      "id": "registration_missing",
+      "title": "No registration clause although the state requires one",
+      "category": "registration",
+      "severity": "red",
+      "mode": "computed",
+      "computed": "registrationMissing",
+      "patterns": [
+        "\\b(?:shall|will|to)\\s+be\\s+(?:duly\\s+)?registered\\b",
+        "\\bregistration\\s+(?:of|under)\\b[^.;]{0,40}\\b(?:agreement|act|section)\\b",
+        "\\bsub[- ]?registrar\\b",
+        "\\bregistered\\s+(?:under|with|at)\\b[^.;]{0,40}\\b(?:section|act|sub[- ]?registrar|rent\\s+authority|igr)\\b",
+        "\\be-?registration\\b",
+        "\\bonline\\s+registration\\b",
+        "\\b(?:intimat|submit|file|register)[a-z]*\\b[^.;]{0,60}\\brent\\s+authority\\b",
+        "\\brent\\s+authority\\b[^.;]{0,60}\\b(?:intimat|register)",
+        "\\bregistration\\s+act\\b",
+        "\\bsection\\s+55\\b"
+      ],
+      "states": ["*"],
+      "explanation": "The agreement has no clause about registration, but your state requires it to be registered or filed. An unregistered agreement weakens your position in any dispute.",
+      "amendment": "This Agreement shall be registered with / intimated to the competent authority (Sub-Registrar or Rent Authority) within the statutory period. Both parties shall attend registration, and the costs shall be shared equally.",
+      "greenTitle": "Registration clause present"
+    },
+    {
+      "id": "deposit_above_cap",
+      "title": "Security deposit above the state's legal cap",
+      "category": "deposit",
+      "severity": "red",
+      "mode": "computed",
+      "computed": "depositAboveCap",
+      "patterns": [],
+      "states": ["*"],
+      "explanation": "The deposit asked for is more than your state's law allows for a residential tenancy.",
+      "amendment": "The security deposit shall be Rs [__], not exceeding [2] months' rent as permitted under the applicable state tenancy law.",
+      "greenTitle": "Deposit is within the state cap"
+    },
+    {
+      "id": "rent_revision_notice_short",
+      "title": "Rent revision notice shorter than the law requires",
+      "category": "rent",
+      "severity": "amber",
+      "mode": "computed",
+      "computed": "rentRevisionNoticeShort",
+      "patterns": [],
+      "states": ["*"],
+      "explanation": "Your state's tenancy law requires written notice before any rent revision; the agreement gives you less time than that.",
+      "amendment": "Any revision of rent shall be made only as per this Agreement and after at least three months' (90 days') prior written notice to the Licensee.",
+      "greenTitle": "Rent revision notice meets the state minimum"
+    },
+    {
+      "id": "deposit_refund_late",
+      "title": "Deposit refund later than the state rule",
+      "category": "deposit",
+      "severity": "red",
+      "mode": "computed",
+      "computed": "depositRefundLate",
+      "patterns": [],
+      "states": ["*"],
+      "explanation": "The agreement lets the landlord hold your deposit longer after you vacate than your state's rule allows.",
+      "amendment": "The security deposit shall be refunded at the time the Licensor takes over vacant possession of the premises, after lawful and itemised deductions only.",
+      "greenTitle": "Deposit refund timing meets the state rule"
+    },
+    {
+      "id": "complaint_restriction",
+      "title": "You may not complain to police, authorities or courts",
+      "category": "legal",
+      "severity": "red",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:shall|will|must)\\s+not\\s+(?:approach|complain(?:\\s+to)?|file\\s+(?:any\\s+)?(?:complaint|case|suit)|lodge|report|go\\s+to)\\b[^.;]{0,60}\\b(?:police|authorit(?:y|ies)|court|rent\\s+authority|consumer|municipal|society|forum|media)\\b",
+        "\\bwaive[sd]?\\b[^.;]{0,40}\\brights?\\b[^.;]{0,60}\\b(?:court|authority|complain|legal|remedy|remedies)\\b",
+        "\\bnot\\s+to\\s+(?:approach|complain\\s+to)\\b[^.;]{0,40}\\b(?:any\\s+)?(?:authority|police|court)\\b"
+      ],
+      "states": ["*"],
+      "explanation": "You are asked to give up your right to complain to the police, the Rent Authority or a court. Such a clause cannot take away your legal rights, but it is meant to intimidate.",
+      "amendment": "Nothing in this Agreement restricts either party from approaching the police, the Rent Authority, a court or any other authority to enforce their legal rights."
+    },
+    {
+      "id": "subletting_ban",
+      "title": "Sub-letting barred (check flatmates and family)",
+      "category": "conduct",
+      "severity": "amber",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:sub[- ]?let(?:ting)?|sub[- ]?lease|sub[- ]?licen[cs]e|part\\s+with\\s+(?:the\\s+)?possession)\\b[^.;]{0,60}\\b(?:not|prohibit|without)",
+        "\\b(?:shall|will)\\s+not\\b[^.;]{0,30}\\b(?:sub[- ]?let|sub[- ]?lease|sub[- ]?licen[cs]e)"
+      ],
+      "states": ["*"],
+      "explanation": "Sub-letting is barred without the landlord's consent. That is normal (the Model Tenancy Act also needs written consent), but make sure it does not stop a flatmate or family member from living with you.",
+      "amendment": "The Licensee shall not sub-let the premises without the Licensor's written consent; however, the Licensee's family members and [named co-occupant] may reside in the premises."
+    },
+    {
+      "id": "replacement_new_for_old",
+      "title": "Damage charged at brand-new replacement cost",
+      "category": "deposit",
+      "severity": "amber",
+      "mode": "present",
+      "patterns": [
+        "\\breplace(?:ment|d)?\\b[^.;]{0,60}\\b(?:brand[- ]new|new|current\\s+market|market)\\s+(?:cost|price|value|rate)\\b",
+        "\\b(?:at|on)\\s+(?:the\\s+)?(?:cost|price)\\s+of\\s+(?:a\\s+)?(?:brand[- ]new|new)\\b"
+      ],
+      "states": ["*"],
+      "explanation": "Damaged or worn items are charged at the price of a brand-new replacement, ignoring their age and depreciation.",
+      "amendment": "Any damage to the Licensor's furniture or fittings beyond normal wear and tear shall be compensated at its depreciated value or the actual repair cost, whichever is lower."
+    },
+    {
+      "id": "maintenance_hike_tenant",
+      "title": "Future society maintenance hikes passed to you",
+      "category": "charges",
+      "severity": "amber",
+      "mode": "present",
+      "patterns": [
+        "\\b(?:increase|hike|revision|enhancement)\\b[^.;]{0,30}\\b(?:society\\s+)?maintenance\\b[^.;]{0,80}\\b(?:borne|paid|payable)\\s+by\\s+the\\s+(?:licensee|tenant|lessee)\\b",
+        "\\b(?:licensee|tenant|lessee)\\b[^.;]{0,40}\\b(?:shall|will)\\s+(?:bear|pay)\\b[^.;]{0,30}\\b(?:any\\s+)?(?:increase|hike|revision)\\b[^.;]{0,30}\\bmaintenance\\b"
+      ],
+      "states": ["*"],
+      "explanation": "Any future increase in society maintenance is pushed onto you, so your monthly outgo can rise mid-term.",
+      "amendment": "The monthly maintenance payable by the Licensee is fixed at Rs [__] for the term. Any increase levied by the society during the term shall be borne by the Licensor."
+    }
+  ]
+}
